@@ -39,48 +39,97 @@
 
 ## 🧠 Problem Statement
 
-Traditional maintenance systems trigger alerts only when a sensor crosses a fixed threshold — by which point the failure process has already begun. This system instead learns what normal looks like for each machine in each operating mode and flags deviations hours before they become failures.
+Traditional maintenance systems trigger alerts only when a sensor crosses a fixed threshold — by which point the failure process has already begun. This system learns what **normal looks like for each machine in each operating mode** and flags deviations hours before they become failures.
 
-Three core improvements over rule-based systems:
-- Context-aware: separate model per operating mode (Active / Idle / Maintenance)
-- Multi-sensor: combines 15 engineered features across all sensors simultaneously
-- Temporal: detects machines whose risk is actively escalating, not just elevated
+**Three core improvements over rule-based systems:**
+- ✅ Context-aware: separate model per operating mode (Active / Idle / Maintenance)
+- ✅ Multi-sensor: combines 15 engineered features across all sensors simultaneously
+- ✅ Temporal: detects machines whose risk is actively escalating, not just elevated
 
 ---
 
 ## ⚙️ Pipeline
-
-Raw Sensor Data — 100,000 rows, 14 features, 50 machines
-            |
-            v
-Datetime normalisation + Machine ID standardisation
-            |
-            v
-Per-machine 24h rolling baseline computation (8 sensors)
-            |
-            v
-Feature Engineering — 15 features
-(sensor deviations, Vibration/Power ratio, Error Rate trend, PM Score decay)
-            |
-            v
-StandardScaler normalisation
-            |
-            v
-Isolation Forest — trained separately per Operation Mode
-(Active model / Idle model / Maintenance model)
-            |
-            v
-Anomaly Score (0-100) + Risk Classification (Low / Medium / High)
-            |
-            v
-Temporal Analysis — 24h rolling average + Rapid Escalation Flag
-            |
-            v
-Streamlit Real-Time Dashboard + Tableau Analytics Dashboard
+┌─────────────────────────────────────────────────┐
+│   Raw Sensor Data                               │
+│   100,000 rows · 14 features · 50 machines     │
+└──────────────────────┬──────────────────────────┘
+│
+▼
+┌─────────────────────────────────────────────────┐
+│   Data Preprocessing                            │
+│   Datetime fix · Machine ID standardisation     │
+└──────────────────────┬──────────────────────────┘
+│
+▼
+┌─────────────────────────────────────────────────┐
+│   Feature Engineering — 15 Features             │
+│   · 8 sensor deviations from 24h rolling mean   │
+│   · Vibration / Power ratio                     │
+│   · Error Rate 6h trend                         │
+│   · PM Score 24h decay                          │
+└──────────────────────┬──────────────────────────┘
+│
+▼
+┌─────────────────────────────────────────────────┐
+│   Isolation Forest (per Operation Mode)         │
+│   Active model · Idle model · Maintenance model │
+└──────────────────────┬──────────────────────────┘
+│
+▼
+┌─────────────────────────────────────────────────┐
+│   Anomaly Score (0–100)                         │
+│   Low Risk (<40) · Medium (40-69) · High (≥70)  │
+└──────────────────────┬──────────────────────────┘
+│
+▼
+┌─────────────────────────────────────────────────┐
+│   Temporal Analysis                             │
+│   24h rolling avg · Rapid Escalation Flag       │
+└──────────────────────┬──────────────────────────┘
+│
+▼
+┌───────────────────┐     ┌───────────────────────┐
+│  Streamlit App    │     │   Tableau Dashboard    │
+│  Real-time        │     │   Analytics            │
+│  Monitoring       │     │   & Reporting          │
+└───────────────────┘     └───────────────────────┘
 
 ---
 
 ## 🗂️ Project Structure
+predictive-maintenance-6g/
+├── 📓 notebooks/
+│   ├── 01_eda.ipynb                         # Exploratory data analysis
+│   ├── 02_feature_engineering.ipynb         # Feature construction pipeline
+│   ├── 03_anomaly_detection.ipynb           # Isolation Forest training & scoring
+│   └── 04_risk_and_temporal_analysis.ipynb  # Temporal risk + KPI exports
+│
+├── 🐍 src/
+│   ├── features.py     # Feature engineering functions
+│   ├── modeling.py     # Isolation Forest training & scoring
+│   ├── risk.py         # Temporal risk & escalation flagging
+│   └── loader.py       # Centralised data loading
+│
+├── 🖥️ app/
+│   └── streamlit_app.py   # 4-module interactive dashboard
+│
+├── 📁 data/
+│   └── sample_data.csv    # 5,000-row sample for live demo
+│
+├── 📊 outputs/csv_for_tableau/
+│   ├── 01_pm_overview.csv
+│   ├── 02_anomaly_dashboard.csv
+│   ├── 03_maintenance_alerts.csv
+│   ├── 04_historical_risk.csv
+│   └── post_maintenance_comparison.csv
+│
+├── 📄 docs/
+│   ├── Research_Paper_Final.docx
+│   └── Executive_Summary_Government.docx
+│
+├── requirements.txt
+└── README.md
+
 ---
 
 ## 🛠️ Tech Stack
@@ -94,35 +143,37 @@ Streamlit Real-Time Dashboard + Tableau Analytics Dashboard
 | Web Dashboard | Streamlit |
 | Analytics Dashboard | Tableau Public |
 | Notebooks | Jupyter |
-| Dataset | Thales Group Manufacturing (100K rows, 14 features) |
+| Dataset | Thales Group Manufacturing (100K rows) |
 
 ---
 
-## 📁 Dataset
+## 📁 Dataset — Thales Group Manufacturing
 
 | Field | Description |
 |-------|-------------|
 | Temperature_C | Machine operating temperature |
 | Vibration_Hz | Mechanical vibration frequency |
 | Power_Consumption_kW | Electrical power draw |
-| Network_Latency_ms | 6G network round-trip latency |
-| Packet_Loss_% | 6G network packet loss rate |
+| Network_Latency_ms | 🌐 6G network round-trip latency |
+| Packet_Loss_% | 🌐 6G network packet loss rate |
 | Error_Rate_% | Process error rate |
 | Production_Speed_units_per_hr | Units produced per hour |
 | Quality_Control_Defect_Rate_% | Output defect percentage |
 | Predictive_Maintenance_Score | Manufacturer health score |
 | Operation_Mode | Active / Idle / Maintenance |
 
+> 🌐 6G network metrics used as **independent early-warning signals** alongside physical sensors
+
 ---
 
 ## 📊 Dashboard Modules
 
-| Module | Description |
-|--------|-------------|
-| 1 PM Overview | Fleet-wide risk distribution bar chart + pie chart |
-| 2 Anomaly Dashboard | Per-machine score trends + sensor deviation lines |
-| 3 Maintenance Alert Panel | Prioritised high-risk records with escalation flags |
-| 4 Historical Risk Analysis | 24h rolling average + before/after maintenance comparison |
+| Module | Visualisation | Use Case |
+|--------|--------------|----------|
+| 1️⃣ PM Overview | Bar chart + pie chart | Fleet-wide risk triage |
+| 2️⃣ Anomaly Dashboard | Line chart + sensor deviations | Per-machine monitoring |
+| 3️⃣ Maintenance Alert Panel | Sortable table | Inspection prioritisation |
+| 4️⃣ Historical Risk Analysis | Rolling avg + before/after | Maintenance validation |
 
 ---
 
@@ -137,20 +188,24 @@ pip install -r requirements.txt
 streamlit run app/streamlit_app.py
 ```
 
+> App uses `data/sample_data.csv` automatically if full dataset is not present.
+
 ---
 
 ## 📄 Research Output
 
-- Research Paper — 10-section academic paper
-- Executive Summary — 1-page government policy brief
+| Document | Description |
+|----------|-------------|
+| Research_Paper_Final.docx | 10-section academic paper |
+| Executive_Summary_Government.docx | 1-page government policy brief |
 
-Both in the /docs folder.
+Both available in the `/docs` folder.
 
 ---
 
 ## 👩‍💻 Author
 
-**Riya Rastogi** | Data Science and Machine Learning Research | June 2026
+**Riya Rastogi** | Data Science & Machine Learning Research | June 2026
 
 ---
 
