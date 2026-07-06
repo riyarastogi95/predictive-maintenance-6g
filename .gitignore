@@ -5,7 +5,8 @@ __pycache__/
 .DS_Store
 *.pkl
 data/raw/
-data/processed/
+data/processed/*
+!data/processed/manufacturing_final.csv
 outputs/figures/
 .ipynb_checkpoints/
 *.ipynb_checkpoints
